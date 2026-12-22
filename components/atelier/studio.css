@@ -1,0 +1,881 @@
+.atelier {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  color: #1b2437;
+  font-size: 13px;
+  background: white;
+  --edge: #e3e6ec;
+  --light: #f5f7fa;
+  overflow: hidden;
+}
+.atelier :is(button, select, input) {
+  font: inherit;
+  color: inherit;
+  outline-offset: 2px;
+}
+.atelier :is(button, select) {
+  font-weight: 550;
+  background: white;
+  min-height: 35px;
+  padding: 8px;
+  border-radius: 9px;
+}
+.atelier
+  :is(
+    button,
+    .arow,
+    .atarget,
+    .aselect,
+    .apicked,
+    .asearch,
+    .aname,
+    .alogo,
+    header,
+    nav,
+    .adock,
+    .ahud,
+    .astage
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.atelier button {
+  justify-content: center;
+}
+.atelier button:hover {
+  background: var(--light);
+  color: var(--accent);
+}
+.atelier button:disabled {
+  opacity: 0.38;
+}
+.atelier button[aria-pressed="true"],
+.atelier .asolid {
+  color: white;
+  background: var(--accent);
+}
+.atelier header {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--edge);
+  gap: 5px;
+  min-height: 66px;
+}
+.atelier .alogo {
+  font-size: 23px;
+  font-weight: 750;
+  color: #182134;
+  letter-spacing: -0.055em;
+  margin-right: 16px;
+}
+.alogo svg {
+  width: 29px;
+  height: 29px;
+  color: var(--accent);
+  stroke-width: 2.5;
+}
+.alogo img {
+  max-height: 38px;
+  max-width: 115px;
+}
+.atelier .aname {
+  border-left: 1px solid var(--edge);
+  padding-left: 22px;
+  align-items: start;
+  flex-direction: column;
+  gap: 0;
+  margin-right: 24px;
+}
+.agrow {
+  flex: 1;
+}
+.atelier .astage {
+  align-items: stretch;
+  min-height: 0;
+  flex: 1;
+  position: relative;
+  gap: 0;
+}
+.atelier aside {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 17px;
+  overflow: auto;
+  scrollbar-width: thin;
+  width: clamp(256px, 21vw, 345px);
+  border: none;
+  flex: none;
+  background: white;
+}
+.atelier .asettings {
+  width: clamp(240px, 19vw, 305px);
+}
+.atelier aside > * {
+  flex: none;
+}
+.atelier .arow {
+  justify-content: space-between;
+}
+.atelier .arow button {
+  color: var(--accent);
+  background: var(--light);
+  font-size: 12px;
+}
+.atelier .asearch,
+.atelier aside select,
+.atelier .atarget {
+  width: 100%;
+  background: var(--light);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.asearch input {
+  min-width: 0;
+  flex: 1;
+}
+.atiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 10px;
+}
+.atelier .atiles button {
+  align-items: start;
+  flex-direction: column;
+  text-align: left;
+  font-size: 12px;
+  padding: 0;
+  gap: 3px;
+  position: relative;
+  overflow-wrap: anywhere;
+}
+.atelier .atiles button[aria-pressed="true"] {
+  background: none;
+  color: var(--accent);
+}
+.atiles img {
+  width: 100%;
+  aspect-ratio: 1.23;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 4px;
+}
+.atiles button[aria-pressed="true"] img {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.atiles svg {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  color: white;
+  background: var(--accent);
+  border-radius: 50%;
+  padding: 3px;
+  width: 22px;
+  height: 22px;
+}
+.atelier small {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #637189;
+}
+.aview {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: #eae7e2;
+  overflow: hidden;
+}
+.aview canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.ahud,
+.adock,
+.ahover,
+.aload,
+.amark {
+  position: absolute;
+}
+.ahud {
+  top: 18px;
+  left: 18px;
+  right: 18px;
+  pointer-events: none;
+}
+.atelier .ahud > :not(.agrow),
+.atelier .adock,
+.ahover {
+  pointer-events: auto;
+  background: #fffffff7;
+  box-shadow: 0 5px 24px #2017091c;
+  border-radius: 13px;
+  padding: 5px;
+}
+.atelier .aselect {
+  padding-inline: 12px !important;
+  gap: 2px;
+}
+.aselect select {
+  appearance: none;
+  background: none;
+  max-width: 175px;
+}
+.ahover {
+  pointer-events: none;
+  top: 76px;
+  left: 18px;
+  padding: 6px 12px !important;
+}
+.atelier .adock {
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 4px;
+  max-width: 96%;
+  overflow: auto;
+}
+.adock select {
+  max-width: 94px;
+}
+.amark {
+  bottom: 12px;
+  right: 14px;
+  color: white;
+  text-shadow: 0 2px 4px black;
+}
+.aload {
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 15px;
+  background: #efeeeb;
+  z-index: 2;
+}
+.apicked img {
+  width: 55px;
+  height: 55px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.atelier label {
+  font-weight: 550;
+  display: block;
+}
+.atelier .asearch {
+  display: flex;
+}
+.atelier aside label select {
+  margin-top: 8px;
+}
+.atelier input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 10px 0 2px;
+  accent-color: var(--accent);
+}
+.atelier output {
+  float: right;
+  color: var(--accent);
+}
+.atelier hr {
+  border-color: var(--edge);
+}
+.atelier nav {
+  display: none;
+}
+.atelier .anotice {
+  position: absolute;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 18px;
+  max-width: 92vw;
+  background: #172136;
+  color: white;
+  z-index: 10;
+}
+@media (max-width: 960px) {
+  .atelier .aname {
+    display: none;
+  }
+  .atelier header {
+    min-height: 56px;
+    padding: 8px;
+    gap: 2px;
+    overflow: auto;
+  }
+  .atelier .alogo {
+    font-size: 0;
+    gap: 0;
+    margin: 0;
+  }
+  .atelier .alogo svg {
+    width: 25px;
+  }
+  .atelier nav {
+    display: flex;
+    justify-content: space-evenly;
+    padding: 7px;
+    border-top: 1px solid var(--edge);
+  }
+  .atelier .astage aside {
+    display: none;
+    width: 100%;
+    position: absolute;
+    bottom: 0;
+    max-height: 52dvh;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 30px #130f1022;
+    z-index: 4;
+  }
+  .atelier[data-sheet="catalog"] .acatalog,
+  .atelier[data-sheet="settings"] .asettings {
+    display: flex;
+  }
+  .atiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ahud {
+    left: 10px;
+    right: 10px;
+    top: 10px;
+  }
+  .atelier .adock {
+    bottom: 12px;
+  }
+  .atelier header button {
+    flex: none;
+  }
+}
+
+.atelier .amodal {
+  background: white;
+  color: #182438;
+  margin: auto;
+  width: min(560px, 94vw);
+  max-height: 90dvh;
+  padding: 22px;
+  border-radius: 18px;
+  box-shadow: 0 16px 60px #15233833;
+  overscroll-behavior: contain;
+}
+.atelier .amodal[open],
+.amodal form {
+  display: grid;
+  gap: 14px;
+}
+.amodal::backdrop {
+  background: #10192870;
+  backdrop-filter: blur(5px);
+}
+.atelier .amodal :is(button, select, input:not([type="checkbox"]), .alink),
+.atelier .achoice {
+  border: 1px solid var(--edge);
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+.atelier .amodal input:not([type="checkbox"]),
+.amodal select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.amodal .alink,
+.abuttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.amodal .alink small {
+  margin-left: auto;
+}
+.atelier .amodal:has(figure),
+.atelier .amodal:has(img[alt="Current design"]) {
+  width: min(1080px, 95vw);
+}
+.acompare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.asplit,
+.acompare figure {
+  position: relative;
+}
+.asplit figure:nth-child(2) {
+  position: absolute;
+  inset: 0;
+}
+.amodal figure img,
+.amodal img[alt="Current design"] {
+  object-fit: contain;
+  margin: auto;
+  max-height: 52vh;
+  border-radius: 10px;
+}
+.amodal figcaption {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  border-radius: 8px;
+  background: white;
+  padding: 6px 10px;
+}
+@media (min-width: 961px) {
+  .atelier nav {
+    display: none !important;
+  }
+}
+@media (max-width: 1160px) {
+  .atelier header button span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .atelier header {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min-content;
+    justify-content: start;
+    gap: 0;
+  }
+  .atelier header .agrow {
+    display: none;
+  }
+  .atelier header button {
+    padding: 7px;
+  }
+  .atelier .amodal {
+    padding: 15px;
+  }
+  .atelier .amodal button span {
+    display: inline;
+  }
+}
+
+.atelier .ameasure {
+  position: absolute;
+  top: 110px;
+  left: 5%;
+  background: #172136;
+  color: white;
+  max-width: 90%;
+}
+.atelier summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.atelier aside details[open] {
+  display: grid;
+  gap: 12px;
+}
+.atelier aside details[open] summary {
+  margin-bottom: 10px;
+}
+.atelier .amodal:has(figure) {
+  width: min(1060px, 94vw);
+}
+.atelier .amodal figure img {
+  max-height: 42vh;
+}
+.atelier .amodal .asplit figure img {
+  max-height: 53vh;
+}
+.editor3 header a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.editor3 .ascene {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  color: #223;
+}
+.editor3 .ascene[aria-current="true"] {
+  background: #edf4ff;
+  color: var(--accent);
+}
+.editor3 {
+  --accent: #156456;
+}
+.editor3 .ameshes {
+  max-height: 36dvh;
+  overflow: auto;
+}
+.editor3 .ameshes button {
+  width: 100%;
+  justify-content: start;
+  overflow-wrap: anywhere;
+}
+.editor3 aside input:not([type="checkbox"]),
+.editor3 textarea {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  margin-top: 6px;
+}
+.editor3 .adock button {
+  white-space: nowrap;
+}
+@media (max-width: 960px) {
+  .editor3 .astage {
+    display: grid;
+    grid-template-columns: 100%;
+    overflow: auto;
+  }
+  .editor3 .astage aside {
+    display: flex;
+    position: static;
+    max-height: none;
+    box-shadow: none;
+  }
+  .editor3 .aview {
+    height: 50svh;
+    grid-row: 1;
+  }
+  .editor3 header {
+    overflow: auto;
+    white-space: nowrap;
+  }
+  .editor3 .adock {
+    width: 96%;
+  }
+}
+.aroute,
+.awalk {
+  display: flex;
+  gap: 6px;
+  position: absolute;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 95%;
+  overflow: auto;
+  background: #ffffffee;
+  border-radius: 12px;
+  padding: 5px;
+}
+.aroute a {
+  font-weight: 550;
+  color: #183043;
+  padding: 9px;
+  white-space: nowrap;
+}
+.aroute a[aria-current="true"] {
+  background: var(--accent);
+  color: white;
+  border-radius: 8px;
+}
+.awalk {
+  z-index: 6;
+  bottom: 100px;
+}
+.awalk button {
+  font-size: 20px;
+  width: 42px;
+}
+
+.atelier .aswitch {
+  display: flex;
+  background: var(--light);
+  border-radius: 11px;
+  padding: 3px;
+  gap: 3px;
+}
+.atelier .aswitch button {
+  flex: 1;
+  padding: 6px 3px;
+  min-height: 32px;
+  font-size: 11.5px;
+  line-height: 1.25;
+  background: transparent;
+  color: #58657b;
+}
+.atelier .aswitch button[aria-pressed="true"] {
+  background: white;
+  color: var(--accent);
+  box-shadow: 0 1px 5px #162c531c;
+}
+.atelier .adoors {
+  display: grid;
+  gap: 10px;
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 14px;
+}
+.atelier .agroups {
+  display: grid;
+  gap: 6px;
+}
+.atelier .agroups button {
+  justify-content: flex-start;
+  border: 1px solid var(--edge);
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.atelier .agroups button span {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--light) center/cover;
+}
+.atelier .agroups small {
+  margin-left: auto;
+  color: inherit;
+  opacity: 0.82;
+}
+.atelier .agroups button[aria-pressed="true"],
+.atelier .adoors .arow button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, white);
+}
+.atelier .achips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.atelier .achips button {
+  min-height: 28px;
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  font-size: 11.5px;
+  padding: 4px 10px;
+}
+.atelier .achips button[aria-pressed="true"] {
+  border-color: transparent;
+  background: #1c2639;
+}
+.atelier .acatalog {
+  gap: 12px;
+}
+.atelier .acatalog .arow small:last-child {
+  text-align: right;
+}
+
+@media (max-width: 440px) {
+  .atelier header:has(.visualizerSwitch) {
+    display: flex;
+    gap: 0;
+    padding-inline: 4px;
+    justify-content: space-between;
+    scrollbar-width: none;
+  }
+  .atelier header:has(.visualizerSwitch) button {
+    padding: 5px 3px;
+    min-width: min(7.5vw, 32px);
+  }
+  .atelier header:has(.visualizerSwitch) button svg {
+    width: 16px;
+  }
+}
+
+.compareCatalog:empty,
+.compareHost:empty {
+  display: none;
+}
+.liveRail,
+.compareHost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.liveRail {
+  z-index: 2;
+  --controls: 82px;
+}
+.aview:has(.liveRail) .ahud,
+.aview:has(.liveRail) .adock {
+  z-index: 3;
+}
+.liveDivider {
+  position: absolute;
+  inset-block: 0;
+  width: 30px;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 100%;
+  place-items: center;
+  touch-action: none;
+  cursor: ew-resize;
+  pointer-events: auto;
+  user-select: none;
+}
+.liveDivider::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: #fff;
+  box-shadow: 0 0 5px #101d3480;
+}
+.liveDivider span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: white;
+  color: #16253d;
+  width: 42px;
+  height: 42px;
+  border-radius: 100%;
+  box-shadow: 0 2px 16px #18203040;
+  justify-self: center;
+}
+.liveDivider span svg {
+  width: 23px;
+  height: 23px;
+}
+.liveDivider:focus-visible {
+  outline: 0;
+}
+.liveDivider:focus-visible span {
+  outline: 3px solid var(--accent);
+}
+.liveTabs,
+.liveControls,
+.liveHint {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 12px);
+  gap: 4px;
+}
+.liveControls,
+.liveTabs button {
+  pointer-events: auto;
+}
+.liveTabs {
+  top: 18px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap: 22px;
+}
+.atelier .liveTabs button {
+  padding: 9px 15px;
+  border-radius: 40px;
+  background: #122037e6;
+  color: white;
+  box-shadow: 0 2px 14px #15244526;
+  white-space: nowrap;
+  font-weight: 650;
+  min-height: 40px;
+  min-width: 98px;
+}
+.atelier .liveTabs button[aria-pressed="true"] {
+  background: white;
+  color: var(--accent);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 2px 14px #15244526;
+}
+.liveTabs button span {
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.liveTabs button span::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.liveControls {
+  bottom: var(--controls);
+  background: #fffffff7;
+  border-radius: 15px;
+  padding: 5px;
+  box-shadow: 0 5px 22px #101d3429;
+}
+.atelier .liveControls button {
+  font-size: 12px;
+  gap: 5px;
+  padding: 8px 11px;
+  white-space: nowrap;
+  background: var(--light);
+}
+.atelier .liveControls svg {
+  width: 15px;
+  height: 15px;
+}
+.atelier .liveControls .liveKeep {
+  background: #18263d;
+  color: white;
+}
+.atelier .liveRail[data-editing="A"] .liveKeep:nth-child(3),
+.atelier .liveRail[data-editing="B"] .liveKeep:nth-child(4) {
+  background: var(--accent);
+}
+.atelier .liveControls button:hover {
+  filter: brightness(0.92);
+}
+.liveHint {
+  bottom: calc(var(--controls) + 55px);
+  font-size: 12px;
+  background: #15233ce8;
+  color: white;
+  border-radius: 9px;
+  padding: 8px 14px;
+  text-align: center;
+}
+.aview:has(.aroute) .liveRail {
+  --controls: 144px;
+}
+.aview:has(.liveRail) .ahover {
+  display: none;
+}
+.aview:has(.liveRail) {
+  container-type: inline-size;
+}
+@container (max-width:760px) {
+  .liveTabs {
+    top: 72px;
+  }
+}
+@container (max-width:485px) {
+  .atelier .liveControls {
+    gap: 3px;
+    padding: 4px;
+  }
+  .atelier .liveControls button {
+    padding: 7px 9px;
+    font-size: 11.5px;
+  }
+  .atelier .liveControls button:not(:last-child) svg {
+    display: none;
+  }
+  .liveRail {
+    --controls: 72px;
+  }
+  .liveTabs {
+    top: 62px;
+  }
+  .liveHint {
+    font-size: 11px;
+    padding: 7px 10px;
+  }
+}
+@container (max-width:335px) {
+  .atelier .liveControls button {
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+}

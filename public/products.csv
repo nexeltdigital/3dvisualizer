@@ -1,0 +1,2 @@
+sku,name,category,brand,collection,material,application,width,height,finish,color,thickness,thumbnail,textures,description,published
+EXAMPLE-01,Shell,Ceramic Tiles,Forma,Stone,Ceramic Tiles,Floor|Wall,600,600,Matt,Cream,9,/tiles/0-small.webp,/tiles/0.webp,Sample material,false

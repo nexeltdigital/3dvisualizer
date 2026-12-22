@@ -1,0 +1,487 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  EDITOR
+}
+
+model User {
+  platformRole   PlatformRole?
+  memberships    TenantMember[]
+  platformEvents PlatformEvent[]
+  grants         SupportGrant[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  id             String             @id @default(cuid())
+  email          String             @unique
+  hash           String
+  role           Role               @default(EDITOR)
+  active         Boolean            @default(true)
+  sessionVersion Int                @default(0)
+  audits         AuditLog[]
+  versions       RoomSceneVersion[]
+  imports        ImportJob[]
+  favorites      Favorite[]
+}
+
+model Brand {
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  id        String    @id @default(cuid())
+  name      String
+  products  Product[]
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model Category {
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  id        String    @id @default(cuid())
+  name      String
+  products  Product[]
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model Collection {
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  id        String    @id @default(cuid())
+  name      String
+  products  Product[]
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model RoomCategory {
+  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  id        String      @id @default(cuid())
+  name      String
+  rooms     RoomScene[]
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model Product {
+  tenant       Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId     String
+  slug         String?
+  featured     Boolean          @default(false)
+  displayOrder Int              @default(0)
+  defaultIn    RoomScene[]
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  sku          String
+  name         String
+  brandId      String
+  brand        Brand            @relation(fields: [tenantId, brandId], references: [tenantId, id])
+  categoryId   String
+  category     Category         @relation(fields: [tenantId, categoryId], references: [tenantId, id])
+  collectionId String
+  collection   Collection       @relation(fields: [tenantId, collectionId], references: [tenantId, id])
+  material     String
+  application  String[]
+  width        Int
+  height       Int
+  finish       String
+  color        String
+  thickness    Float
+  thumbnail    String
+  textures     ProductTexture[]
+  normal       String?
+  roughness    String?
+  price        Float?
+  description  String
+  url          String?
+  published    Boolean          @default(false)
+  favorites    Favorite[]
+  enquiries    Enquiry[]
+
+  @@id([tenantId, sku])
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+  @@index([published, featured, displayOrder, sku])
+  @@index([application], type: Gin)
+  @@index([finish, color])
+  @@index([brandId])
+  @@index([collectionId])
+  @@index([categoryId])
+  @@index([published, material])
+}
+
+model ProductTexture {
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  id        String   @id @default(cuid())
+  sku       String
+  product   Product  @relation(fields: [tenantId, sku], references: [tenantId, sku], onDelete: Cascade)
+  src       String
+  position  Int
+
+  @@unique([tenantId, sku, position])
+  @@index([tenantId])
+}
+
+model RoomScene {
+  tenant         Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId       String
+  slug           String?
+  description    String             @default("")
+  imageWidth     Int?
+  imageHeight    Int?
+  defaultProduct String?
+  initial        Product?           @relation(fields: [tenantId, defaultProduct], references: [tenantId, sku], onDelete: NoAction)
+  featured       Boolean            @default(false)
+  displayOrder   Int                @default(0)
+  versions       RoomSceneVersion[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  id             String
+  name           String
+  categoryId     String
+  category       RoomCategory       @relation(fields: [tenantId, categoryId], references: [tenantId, id])
+  image          String
+  thumbnail      String?
+  published      Boolean            @default(false)
+  surfaces       RoomSurface[]
+
+  @@id([tenantId, id])
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+  @@index([published, featured, displayOrder])
+  @@index([categoryId, published])
+}
+
+model RoomSurface {
+  tenant    Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  id        String        @id @default(cuid())
+  roomId    String
+  room      RoomScene     @relation(fields: [tenantId, roomId], references: [tenantId, id], onDelete: Cascade)
+  key       String
+  name      String
+  geometry  Json
+  position  Int
+  masks     SurfaceMask[]
+
+  @@unique([tenantId, roomId, key])
+  @@unique([tenantId, id])
+  @@index([tenantId])
+}
+
+model SurfaceMask {
+  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  id        String      @id @default(cuid())
+  surfaceId String
+  surface   RoomSurface @relation(fields: [tenantId, surfaceId], references: [tenantId, id], onDelete: Cascade)
+  kind      String
+  src       String
+
+  @@unique([tenantId, surfaceId, kind])
+  @@index([tenantId])
+}
+
+model Visualization {
+  tenant    Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+  id        String                 @id
+  scene     Json
+  expiresAt DateTime
+  surfaces  VisualizationSurface[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId])
+  @@index([expiresAt])
+}
+
+model VisualizationSurface {
+  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId        String
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  visualizationId String
+  visualization   Visualization @relation(fields: [tenantId, visualizationId], references: [tenantId, id], onDelete: Cascade)
+  surface         String
+  finish          Json
+
+  @@id([tenantId, visualizationId, surface])
+  @@index([tenantId])
+}
+
+model Favorite {
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sku       String
+  product   Product  @relation(fields: [tenantId, sku], references: [tenantId, sku], onDelete: Cascade)
+
+  @@id([tenantId, userId, sku])
+  @@index([tenantId])
+}
+
+model Enquiry {
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  id        String   @id @default(cuid())
+  sku       String?
+  product   Product? @relation(fields: [tenantId, sku], references: [tenantId, sku], onDelete: NoAction)
+  email     String
+  name      String
+  message   String
+
+  @@index([tenantId])
+  @@index([sku])
+}
+
+model ApplicationSetting {
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  key       String
+  value     Json
+
+  @@id([tenantId, key])
+  @@index([tenantId])
+}
+
+model RoomSceneVersion {
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  id        String    @id @default(cuid())
+  createdAt DateTime  @default(now())
+  roomId    String
+  room      RoomScene @relation(fields: [tenantId, roomId], references: [tenantId, id], onDelete: Cascade)
+  authorId  String?
+  author    User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  state     String
+  snapshot  Json
+
+  @@index([tenantId])
+  @@index([roomId, createdAt])
+}
+
+model Attribute {
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId String
+  id       String @id @default(cuid())
+  kind     String
+  name     String
+
+  @@unique([tenantId, kind, name])
+  @@index([tenantId])
+}
+
+model AuditLog {
+  requestId String? @default(dbgenerated("gen_random_uuid()::text"))
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  target    String
+
+  @@index([tenantId])
+  @@index([createdAt])
+  @@index([actorId])
+}
+
+model ImportJob {
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  actorId   String
+  actor     User     @relation(fields: [actorId], references: [id])
+  summary   Json
+
+  @@index([tenantId])
+  @@index([createdAt])
+}
+
+model Media {
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId     String
+  name         String   @default("Uploaded image")
+  kind         String   @default("Image")
+  digest       String?
+  original     Bytes?
+  originalMime String?
+  thumb        Bytes?
+  width        Int?
+  height       Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  id           String   @id
+  mime         String
+  data         Bytes
+
+  @@unique([tenantId, digest])
+  @@index([tenantId])
+  @@index([kind, createdAt])
+}
+
+enum PlatformRole {
+  SUPER_ADMIN
+  SUPPORT_ADMIN
+  FINANCE_ADMIN
+}
+
+enum CompanyStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+model Tenant {
+  rowsBrand                Brand[]
+  rowsCategory             Category[]
+  rowsCollection           Collection[]
+  rowsRoomCategory         RoomCategory[]
+  rowsProduct              Product[]
+  rowsProductTexture       ProductTexture[]
+  rowsRoomScene            RoomScene[]
+  rowsRoomSurface          RoomSurface[]
+  rowsSurfaceMask          SurfaceMask[]
+  rowsVisualization        Visualization[]
+  rowsVisualizationSurface VisualizationSurface[]
+  rowsFavorite             Favorite[]
+  rowsEnquiry              Enquiry[]
+  rowsApplicationSetting   ApplicationSetting[]
+  rowsRoomSceneVersion     RoomSceneVersion[]
+  rowsAttribute            Attribute[]
+  rowsAuditLog             AuditLog[]
+  rowsImportJob            ImportJob[]
+  rowsMedia                Media[]
+  rowsCustomRole           CustomRole[]
+  rowsTenantMember         TenantMember[]
+  rowsInvitation           Invitation[]
+  id                       String                 @id @default(cuid())
+  createdAt                DateTime               @default(now())
+  updatedAt                DateTime               @updatedAt
+  slug                     String                 @unique
+  name                     String
+  profile                  Json                   @default("{}")
+  status                   CompanyStatus          @default(ACTIVE)
+  deleteAfter              DateTime?
+  grants                   SupportGrant[]
+  events                   PlatformEvent[]
+
+  @@index([status, createdAt])
+}
+
+model TenantMember {
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId  String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([tenantId, userId])
+  @@index([userId])
+}
+
+model CustomRole {
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId    String
+  name        String
+  permissions String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@id([tenantId, name])
+}
+
+model Invitation {
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId   String
+  id         String    @id @default(cuid())
+  email      String
+  role       String
+  digest     String    @unique
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([tenantId, email])
+}
+
+model MasterSetting {
+  key String @id
+  value Json
+  updatedAt DateTime @updatedAt
+}
+
+model PlatformEvent {
+  requestId String? @default(dbgenerated("gen_random_uuid()::text"))
+  id        String   @id @default(cuid())
+  tenantId  String?
+  company   Tenant?  @relation(fields: [tenantId], references: [id])
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  action    String
+  detail    String
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
+model SupportGrant {
+  id        String    @id @default(cuid())
+  digest    String    @unique
+  tenantId  String
+  company   Tenant    @relation(fields: [tenantId], references: [id])
+  actorId   String
+  actor     User      @relation(fields: [actorId], references: [id])
+  reason    String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  endedAt   DateTime?
+
+  @@index([tenantId, actorId])
+}

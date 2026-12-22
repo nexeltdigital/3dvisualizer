@@ -1,0 +1,309 @@
+.gallery {
+  --clay: #9d482a;
+  min-height: 100dvh;
+  background: #faf9f6;
+  color: #292622;
+}
+.gallery header,
+.gallery header nav,
+.gallery header a,
+.gallery button,
+.galleryHeading,
+.galleryHeading label,
+.galleryHero,
+.galleryHero a,
+.gallerySlides,
+.galleryCards strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.gallery header {
+  padding: 0 5%;
+  height: 78px;
+  border-bottom: 1px solid #e9e5de;
+  gap: 24px;
+  background: white;
+}
+.galleryLogo,
+.galleryCards a {
+  color: inherit;
+}
+.galleryLogo {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.055em;
+}
+.galleryLogo img {
+  height: 42px;
+  max-width: 150px;
+  object-fit: contain;
+}
+.galleryLogo svg {
+  width: 30px;
+  height: 30px;
+  color: var(--clay);
+  stroke-width: 2.5;
+}
+.gallery header nav {
+  margin: auto;
+  height: 100%;
+  gap: clamp(16px, 3vw, 44px);
+}
+.gallery nav button {
+  height: 100%;
+  color: #6a645d;
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+}
+.gallery nav button[aria-pressed="true"] {
+  color: var(--clay);
+  border-color: currentColor;
+  font-weight: 650;
+}
+.galleryAction,
+.galleryHero a {
+  background: #282520;
+  color: white;
+  border-radius: 30px;
+  padding: 12px 20px;
+  font-weight: 550;
+  font-size: 13px;
+}
+.gallery details {
+  position: relative;
+}
+.gallery summary {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: #f4e5d9;
+  border-radius: 50%;
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--clay);
+}
+.gallery details > div {
+  position: absolute;
+  right: 0;
+  top: 50px;
+  z-index: 5;
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+  background: white;
+  min-width: 220px;
+  width: max-content;
+  max-width: 80vw;
+  box-shadow: 0 15px 50px #201b1424;
+  padding: 20px;
+  border-radius: 14px;
+}
+.galleryContent {
+  padding: 32px 5% 76px;
+  max-width: 1820px;
+  margin: auto;
+}
+.galleryHero {
+  position: relative;
+  min-height: clamp(330px, 30vw, 510px);
+  background-size: cover;
+  background-position: center 58%;
+  border-radius: 22px;
+  padding: 5%;
+  color: white;
+}
+.galleryHero span {
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+}
+.gallery h1,
+.gallery h2 {
+  font-family: Georgia, serif;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  font-weight: 400;
+}
+.gallery h1 {
+  font-size: clamp(48px, 6vw, 96px);
+  margin: 10px 0 28px;
+}
+.galleryHero a {
+  width: fit-content;
+  background: white;
+  color: #261d14;
+  gap: 20px;
+  padding: 15px 22px;
+  font-size: 14px;
+}
+.gallerySlides {
+  position: absolute;
+  right: 3%;
+  bottom: 7%;
+}
+.gallerySlides span {
+  text-shadow: 0 2px 4px #000;
+  margin-right: 8px;
+}
+.gallerySlides button,
+.galleryTiles button {
+  width: 40px;
+  height: 40px;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid #ffffff99;
+  background: #221a1452;
+  backdrop-filter: blur(8px);
+}
+.gallery h2 {
+  font-size: clamp(29px, 2.5vw, 42px);
+}
+.galleryHeading,
+.galleryCards strong {
+  justify-content: space-between;
+}
+.galleryHeading {
+  margin: 40px 0 18px;
+  flex-wrap: wrap;
+}
+.galleryHeading button {
+  color: var(--clay);
+  font-weight: 550;
+}
+.galleryHeading label {
+  border: 1px solid #ddd7cf;
+  background: white;
+  border-radius: 24px;
+  max-width: 100%;
+  padding: 12px 18px;
+}
+.galleryHeading input {
+  outline: none;
+  min-width: 0;
+}
+.galleryHeading label:focus-within {
+  border-color: var(--clay);
+}
+.galleryCards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 26px 20px;
+  margin-top: 16px;
+}
+.galleryCards img {
+  width: 100%;
+  aspect-ratio: 1.52;
+  object-fit: cover;
+  border-radius: 16px;
+  margin-bottom: 12px;
+}
+.galleryCards strong {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.galleryCards small {
+  margin-top: 3px;
+  font-size: 13px;
+}
+.galleryCards p {
+  grid-column: 1/-1;
+}
+.galleryTiles {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.galleryTiles > div {
+  position: relative;
+}
+.galleryTiles img {
+  aspect-ratio: 1.2;
+}
+.galleryTiles button {
+  background: white;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+}
+.galleryTiles button[aria-pressed="true"],
+.galleryCards a:hover,
+.gallery button:hover {
+  color: var(--clay);
+}
+.gallerySlides button:hover,
+.galleryHero a:hover {
+  background: #f8ede6;
+}
+@media (max-width: 960px) {
+  .gallery header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 14px;
+    gap: 8px;
+  }
+  .gallery header nav {
+    order: 4;
+    width: 100%;
+    justify-content: space-around;
+    height: 46px;
+  }
+  .galleryAction {
+    margin-left: auto;
+  }
+  .galleryCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+  }
+  .galleryContent {
+    padding-top: 18px;
+  }
+  .galleryTiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .gallery header nav {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .gallery nav svg {
+    display: none;
+  }
+  .galleryAction {
+    padding: 10px 13px;
+  }
+  .galleryHero {
+    padding: 24px 20px 62px;
+  }
+  .gallerySlides {
+    right: 18px;
+    bottom: 16px;
+  }
+  .galleryHeading {
+    margin: 26px 0 12px;
+  }
+  .galleryHeading label,
+  .galleryHeading input {
+    width: 100%;
+  }
+  .galleryHeading button {
+    font-size: 12px;
+  }
+  .galleryCards strong {
+    font-size: 14px;
+  }
+  .galleryCards img {
+    aspect-ratio: 1.14;
+    border-radius: 12px;
+  }
+  .galleryTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .galleryTiles img {
+    aspect-ratio: 1;
+  }
+}
