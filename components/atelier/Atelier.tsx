@@ -1,10 +1,15 @@
 "use client";
 import { VisualizerSwitch } from "../VisualizerSwitch";
 import { Tour } from "./Tour";
+import { SettingsSection } from "./SettingsSection";
 import { Projects, Modal } from "./Projects";
 import { useRef, useEffect, useState, type CSSProperties } from "react";
 import {
   Box,
+  Calculator,
+  Palette,
+  Ruler,
+  Scaling,
   ChevronLeft,
   ChevronRight,
   SlidersHorizontal,
@@ -891,8 +896,7 @@ export default function Atelier(studio: StudioProps) {
                 {on("parametric3d") &&
                   studio.spec.source === "kitchen" &&
                   target.id === "island_top" && (
-                    <details>
-                      <summary>Island dimensions</summary>
+                    <SettingsSection icon={Scaling} title="Island dimensions">
                       {range("Width (m)", "width", 2.5, 3.6, 0.05, 2.8)}
                       {range("Height (m)", "height", 0.85, 1.12, 0.01, 0.96)}
                       {range("Depth (m)", "depth", 1, 1.55, 0.005, 1.215)}
@@ -900,7 +904,7 @@ export default function Atelier(studio: StudioProps) {
                         Panel preview only. Verify dimensions before
                         fabrication.
                       </small>
-                    </details>
+                    </SettingsSection>
                   )}
                 <hr />
                 <h2>Material</h2>
@@ -975,12 +979,14 @@ export default function Atelier(studio: StudioProps) {
                       </>
                     )}
                     {advanced && (
-                      <details>
-                        <summary>PBR controls</summary>
+                      <SettingsSection
+                        icon={SlidersHorizontal}
+                        title="PBR controls"
+                      >
                         {range("Roughness", "rough", 0, 1, 0.01, 0.45)}
                         {range("Clearcoat", "coat", 0, 1, 0.05, 0.05)}
                         {range("Offset", "offset", 0, 1, 0.05, 0)}
-                      </details>
+                      </SettingsSection>
                     )}
                     {on("pattern") &&
                       on("pattern3d") &&
@@ -1028,121 +1034,124 @@ export default function Atelier(studio: StudioProps) {
                   </>
                 )}
                 <hr />
-                <details>
-                  <summary>Design combinations</summary>
-                  <select
-                    aria-label="Style"
-                    value={theme}
-                    onChange={(e) => palette(e.target.value)}
-                  >
-                    {[
-                      "Any",
-                      "Warm",
-                      "Cool",
-                      "Neutral",
-                      "Luxury",
-                      "Minimal",
-                      "Modern",
-                      "Natural",
-                      "Contrast",
-                    ].map((t) => (
-                      <option key={t}>{t}</option>
-                    ))}
-                  </select>
-                  <button onClick={surprise}>Surprise me</button>
-                </details>
-                {on("light3d") && (
-                  <details>
-                    <summary>Lighting studio</summary>
+                <div className="studioSectionGroup">
+                  <SettingsSection icon={Palette} title="Design combinations">
                     <select
-                      aria-label="Lighting preset"
-                      value={light.name}
-                      onChange={(e) => {
-                        illuminate(lights[e.target.value]);
-                        event("Lighting");
-                      }}
+                      aria-label="Style"
+                      value={theme}
+                      onChange={(e) => palette(e.target.value)}
                     >
-                      {Object.keys(lights).map((k) => (
-                        <option key={k}>{k}</option>
+                      {[
+                        "Any",
+                        "Warm",
+                        "Cool",
+                        "Neutral",
+                        "Luxury",
+                        "Minimal",
+                        "Modern",
+                        "Natural",
+                        "Contrast",
+                      ].map((t) => (
+                        <option key={t}>{t}</option>
                       ))}
                     </select>
-                    {(["exposure", "ambient", "intensity"] as const).map(
-                      (k) => (
-                        <label key={k}>
-                          {k}
-                          <input
-                            type="range"
-                            min={k === "exposure" ? 0.1 : 0}
-                            max={k === "exposure" ? 3 : 5}
-                            step=".05"
-                            value={light[k]}
-                            onChange={(e) =>
-                              illuminate({ ...light, [k]: +e.target.value })
-                            }
-                          />
-                        </label>
-                      ),
-                    )}
-                    <input
-                      aria-label="Light color"
-                      type="color"
-                      value={light.tint}
-                      onChange={(e) =>
-                        illuminate({ ...light, tint: e.target.value })
-                      }
-                    />
-                  </details>
-                )}
-                {on("measure3d") && (
-                  <details>
-                    <summary>Measurements</summary>
-                    <select
-                      aria-label="Units"
-                      value={unit}
-                      onChange={(e) => {
-                        units(e.target.value);
-                        engine.current?.measure();
-                        setMeasure("");
-                      }}
-                    >
-                      {Object.keys(conversion).map((k) => (
-                        <option key={k}>{k}</option>
-                      ))}
-                    </select>
-                    <p>
-                      {target.dims
-                        .map((n) => (n * conversion[unit]).toFixed(2))
-                        .join(" × ")}{" "}
-                      {unit}
-                    </p>
-                    <p>
-                      {target.area.toFixed(2)} m² ·{" "}
-                      {(target.area * 10.7639).toFixed(2)} ft²
-                    </p>
-                    <button
-                      onClick={() => {
-                        engine.current?.measure(
-                          measure ? undefined : setMeasure,
-                          conversion[unit],
-                        );
-                        setMeasure(measure ? "" : "Select two points");
-                        open("");
-                      }}
-                    >
-                      {measure ? "Stop measuring" : "Measure two points"}
-                    </button>
-                  </details>
-                )}
+                    <button onClick={surprise}>Surprise me</button>
+                  </SettingsSection>
+                  {on("light3d") && (
+                    <SettingsSection icon={Sun} title="Lighting studio">
+                      <select
+                        aria-label="Lighting preset"
+                        value={light.name}
+                        onChange={(e) => {
+                          illuminate(lights[e.target.value]);
+                          event("Lighting");
+                        }}
+                      >
+                        {Object.keys(lights).map((k) => (
+                          <option key={k}>{k}</option>
+                        ))}
+                      </select>
+                      {(["exposure", "ambient", "intensity"] as const).map(
+                        (k) => (
+                          <label key={k}>
+                            {k}
+                            <input
+                              type="range"
+                              min={k === "exposure" ? 0.1 : 0}
+                              max={k === "exposure" ? 3 : 5}
+                              step=".05"
+                              value={light[k]}
+                              onChange={(e) =>
+                                illuminate({ ...light, [k]: +e.target.value })
+                              }
+                            />
+                          </label>
+                        ),
+                      )}
+                      <input
+                        aria-label="Light color"
+                        type="color"
+                        value={light.tint}
+                        onChange={(e) =>
+                          illuminate({ ...light, tint: e.target.value })
+                        }
+                      />
+                    </SettingsSection>
+                  )}
+                  {on("measure3d") && (
+                    <SettingsSection icon={Ruler} title="Measurements">
+                      <select
+                        aria-label="Units"
+                        value={unit}
+                        onChange={(e) => {
+                          units(e.target.value);
+                          engine.current?.measure();
+                          setMeasure("");
+                        }}
+                      >
+                        {Object.keys(conversion).map((k) => (
+                          <option key={k}>{k}</option>
+                        ))}
+                      </select>
+                      <p>
+                        {target.dims
+                          .map((n) => (n * conversion[unit]).toFixed(2))
+                          .join(" × ")}{" "}
+                        {unit}
+                      </p>
+                      <p>
+                        {target.area.toFixed(2)} m² ·{" "}
+                        {(target.area * 10.7639).toFixed(2)} ft²
+                      </p>
+                      <button
+                        onClick={() => {
+                          engine.current?.measure(
+                            measure ? undefined : setMeasure,
+                            conversion[unit],
+                          );
+                          setMeasure(measure ? "" : "Select two points");
+                          open("");
+                        }}
+                      >
+                        {measure ? "Stop measuring" : "Measure two points"}
+                      </button>
+                    </SettingsSection>
+                  )}
+                  <Tour
+                    studio={studio}
+                    get={() => engine.current}
+                    canvas={() => canvas.current}
+                  />
+                </div>
                 {on("estimate3d") && (
-                  <button className="achoice" onClick={() => showBill(true)}>
+                  <button
+                    className="achoice estimateAction"
+                    onClick={() => showBill(true)}
+                  >
+                    <Calculator aria-hidden="true" />
                     Estimate quantities
                   </button>
                 )}
-                <Tour
-                  studio={studio}
-                  get={() => engine.current}
-                  canvas={() => canvas.current}
-                />
                 <hr />
                 <label>
                   Quality

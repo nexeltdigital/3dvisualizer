@@ -474,12 +474,89 @@
   cursor: pointer;
   font-weight: 600;
 }
-.atelier aside details[open] {
+.atelier aside details:not(.studioSection)[open] {
   display: grid;
   gap: 12px;
 }
-.atelier aside details[open] summary {
+.atelier aside details:not(.studioSection)[open] summary {
   margin-bottom: 10px;
+}
+.asettings > .studioSection,
+.asettings .studioSectionGroup {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  overflow: clip;
+}
+.asettings .studioSection + .studioSection {
+  border-top: 1px solid var(--edge);
+}
+.asettings .studioSection > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 10px 12px;
+  line-height: 1.35;
+  list-style: none;
+  user-select: none;
+  background: #fafbfd;
+  transition: background-color 150ms;
+}
+.asettings .studioSection > summary::-webkit-details-marker {
+  display: none;
+}
+@media (min-width: 961px) and (max-width: 1380px) {
+  .asettings .studioSection > summary {
+    gap: 6px;
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+}
+.asettings .studioSection > summary > svg:first-child {
+  color: var(--accent);
+}
+.asettings .studioChevron {
+  margin-left: auto;
+  color: #59677f;
+  stroke-width: 2;
+  transition: transform 180ms ease;
+}
+.asettings .studioSection > summary:hover,
+.asettings .studioSection > summary:focus-visible {
+  background: color-mix(in srgb, var(--accent) 6%, white);
+}
+.asettings .studioSection > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 9px;
+}
+.asettings .studioSection[open] > summary {
+  background: color-mix(in srgb, var(--accent) 9%, white);
+  color: color-mix(in srgb, var(--accent) 78%, #10192b);
+}
+.asettings .studioSection[open] .studioChevron {
+  transform: rotate(180deg);
+  color: inherit;
+}
+.asettings .studioSectionBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 12px;
+}
+.asettings .studioSectionBody button:not([aria-pressed="true"]) {
+  background: var(--light);
+}
+.atelier .asettings .estimateAction {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 25%, white);
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .asettings .studioSection > summary,
+  .asettings .studioChevron {
+    transition: none;
+  }
 }
 .atelier .amodal:has(figure) {
   width: min(1060px, 94vw);

@@ -1,6 +1,8 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { SettingsSection } from "./SettingsSection";
 import {
+  Camera,
   Play,
   Pause,
   Footprints,
@@ -177,8 +179,7 @@ export function Tour({
     }
   }
   return (
-    <details>
-      <summary>Camera tour</summary>
+    <SettingsSection icon={Camera} title="Camera tour">
       {studio.spec.cameras.map((c, i) => (
         <button key={i} onClick={() => get()?.view(c.pose)}>
           {c.title}
@@ -274,6 +275,6 @@ export function Tour({
         </button>
       )}
       {message && <small>{message}</small>}
-    </details>
+    </SettingsSection>
   );
 }
