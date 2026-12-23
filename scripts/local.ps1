@@ -1,31 +1,34 @@
+# Restart an existing project-local MySQL instance without changing its data.
+param([string]$MySqlHome = $env:MYSQL_HOME)
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
-$pg = (Get-ChildItem 'C:\Program Files\PostgreSQL' -Directory | Sort-Object Name -Descending | Select-Object -First 1).FullName + "\bin"
-if (!(Test-Path "$pg\initdb.exe")) { throw "Install PostgreSQL first." }
-function New-RandomKey {
-  $b = New-Object byte[] 32
-  [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
-  return [BitConverter]::ToString($b).Replace("-","").ToLower()
+if (!$MySqlHome -and (Test-Path .local/mysql-home.txt)) {
+    $MySqlHome = (Get-Content .local/mysql-home.txt -Raw).Trim()
 }
-New-Item -ItemType Directory -Force .local | Out-Null
-if (!(Test-Path .local/db)) {
-  if (Test-Path .env) { throw "Existing .env found. Use your existing database or move its config first." }
-  $pwdDb = New-RandomKey
-  $pwdAdmin = New-RandomKey
-  Set-Content .local/key -Value $pwdDb -Encoding Ascii
-  try {
-    & "$pg\initdb.exe" -D .local/db -U forma -A scram-sha-256 --pwfile=.local/key --locale=C -E UTF8
-    if ($LASTEXITCODE) { throw "Could not initialize database" }
-  } finally {Remove-Item -LiteralPath .local/key}
-  Set-Content .env -Encoding ASCII -Value @"
-DATABASE_URL=postgresql://forma:$pwdDb@127.0.0.1:55439/postgres
-AUTH_SECRET=$(New-RandomKey)
-ADMIN_EMAIL=studio@example.test
-ADMIN_PASSWORD=$pwdAdmin
-AI_URL=http://127.0.0.1:8061
-"@
+if (!$MySqlHome -or !(Test-Path .local/mysql/auto.cnf)) {
+    throw "No project-local instance found. Configure an existing MySQL server in .env as described in README.md."
 }
-& "$pg\pg_ctl.exe" status -D .local/db
-if ($LASTEXITCODE) {
-  & "$pg\pg_ctl.exe" -D .local/db -l .local/db.log -o "-h 127.0.0.1 -p 55439" start
+$server = Join-Path $MySqlHome "bin\mysqld.exe"
+if (!(Test-Path $server)) { throw "Set MYSQL_HOME to the original MySQL installation." }
+function Test-FormaMySqlPort {
+    $socket = New-Object Net.Sockets.TcpClient
+    try {
+        $socket.Connect('127.0.0.1', 33319)
+        return $true
+    } catch { return $false } finally { $socket.Dispose() }
 }
+if (Test-FormaMySqlPort) {
+    Write-Output "Port 33319 is already active. No second server started."
+    return
+}
+$flags = @('--no-defaults', "--basedir=`"$MySqlHome`"", "--datadir=`"$pwd\.local\mysql`"",
+    '--bind-address=127.0.0.1', '--port=33319', '--mysqlx=OFF', '--local-infile=OFF',
+    '--secure-file-priv=NULL', '--skip-log-bin', '--max-allowed-packet=128M',
+    "--log-error=`"$pwd\.local\my-server.log`"")
+Start-Process -FilePath $server -ArgumentList $flags -WindowStyle Hidden
+$deadline = (Get-Date).AddMinutes(4)
+while (!(Test-FormaMySqlPort)) {
+    if ((Get-Date) -gt $deadline) { throw "Check .local/my-server.log for MySQL startup errors." }
+    Start-Sleep -Seconds 2
+}
+Write-Output "Local MySQL is listening on 127.0.0.1 port 33319."

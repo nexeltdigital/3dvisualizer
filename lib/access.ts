@@ -29,13 +29,11 @@ export async function membership(s: Scope, id: string): Promise<Access | null> {
         where: { tenantId_name: { tenantId: s.tenantId, name: row.role } },
       })
     )?.permissions;
-  if (!custom) return null;
+  if (!Array.isArray(custom)) return null;
   return {
     id,
     role: row.role,
-    permissions: permissions.filter((p) =>
-      (custom as readonly string[]).includes(p),
-    ),
+    permissions: permissions.filter((p) => custom.includes(p)),
   };
 }
 export async function access(

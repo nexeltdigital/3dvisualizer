@@ -32,8 +32,9 @@ export async function put({ tx, tenantId }: Scope, key: string, data: unknown) {
   });
 }
 export async function lock(s: Scope) {
+  // MySQL: serialize per-tenant policy changes with a row lock (replaces PG advisory lock).
   await s.tx
-    .$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${s.tenantId}, 71))`;
+    .$queryRaw`SELECT id FROM Tenant WHERE id = ${s.tenantId} FOR UPDATE`;
 }
 export async function policy(s: Scope) {
   const [global, customer, a] = await Promise.all([
@@ -86,14 +87,32 @@ export function gate(
 }
 // Storage is measured as persisted bytes, including inline image strings.
 export async function storageBytes({ tx, tenantId }: Scope) {
-  const [r] = await tx.$queryRaw<{ n: bigint }[]>`
+  const rows = await tx.$queryRaw<{ n: bigint | number }[]>`
  SELECT (
-   coalesce((SELECT sum(octet_length(data)+coalesce(octet_length(original),0)+coalesce(octet_length(thumb),0)) FROM "Media" WHERE "tenantId"=${tenantId}),0)+
-   coalesce((SELECT sum(CASE WHEN image LIKE 'data:%' THEN octet_length(image) ELSE 0 END + CASE WHEN thumbnail LIKE 'data:%' THEN octet_length(thumbnail) ELSE 0 END) FROM "RoomScene" WHERE "tenantId"=${tenantId}),0)+
-   coalesce((SELECT sum(octet_length(src)) FROM "SurfaceMask" WHERE "tenantId"=${tenantId} AND src LIKE 'data:%'),0)+
-   coalesce((SELECT sum(octet_length(m[1])) FROM "Visualization",LATERAL regexp_matches(scene::text,'(data:image/[^"]+)','g') AS m WHERE "tenantId"=${tenantId}),0)
- )::bigint n`;
-  return Number(r.n);
+   COALESCE((SELECT SUM(OCTET_LENGTH(data)+COALESCE(OCTET_LENGTH(original),0)+COALESCE(OCTET_LENGTH(thumb),0)) FROM Media WHERE tenantId=${tenantId}),0)+
+   COALESCE((SELECT SUM(CASE WHEN image LIKE 'data:%' THEN OCTET_LENGTH(image) ELSE 0 END + CASE WHEN thumbnail LIKE 'data:%' THEN OCTET_LENGTH(thumbnail) ELSE 0 END) FROM RoomScene WHERE tenantId=${tenantId}),0)+
+   COALESCE((SELECT SUM(OCTET_LENGTH(src)) FROM SurfaceMask WHERE tenantId=${tenantId} AND src LIKE 'data:%'),0)+
+   COALESCE((SELECT SUM(OCTET_LENGTH(CAST(scene AS CHAR)) -
+     OCTET_LENGTH(REGEXP_REPLACE(CAST(scene AS CHAR), 'data:image/[^"]+', '')))
+     FROM Visualization WHERE tenantId=${tenantId}),0)
+ ) AS n`;
+  return Number(rows[0]?.n ?? 0);
+}
+// Prisma's JSON number filter can skip millisecond timestamps in MySQL.
+// Compare the extracted epoch as a number for both quota checks and expiry.
+export async function activeProjects({ tx, tenantId }: Scope, purge = false) {
+  const now = BigInt(Date.now());
+  if (purge) {
+    await tx.$executeRaw`DELETE FROM ApplicationSetting
+      WHERE tenantId = ${tenantId} AND \`key\` LIKE '3d:share:%'
+        AND CAST(JSON_UNQUOTE(JSON_EXTRACT(value, '$.expires')) AS DECIMAL(20,0)) <= ${now}`;
+  }
+  const [row] = await tx.$queryRaw<
+    { n: bigint }[]
+  >`SELECT COUNT(*) AS n FROM ApplicationSetting
+    WHERE tenantId = ${tenantId} AND \`key\` LIKE '3d:share:%'
+      AND CAST(JSON_UNQUOTE(JSON_EXTRACT(value, '$.expires')) AS DECIMAL(20,0)) > ${now}`;
+  return Number(row.n);
 }
 export async function usage(s: Scope) {
   const { tx, tenantId } = s,
@@ -109,23 +128,22 @@ export async function usage(s: Scope) {
     drafts: { slug: string }[];
     published: { slug: string }[];
   } | null>(s, "3d:library", null);
-  const [files] = await tx.$queryRaw<
-    { models: bigint; total: bigint; largest: number }[]
-  >`SELECT count(*) AS models, coalesce(sum(octet_length(value::text)),0) AS total,coalesce(max(octet_length(value::text)),0) AS largest FROM "ApplicationSetting" WHERE "tenantId"=${tenantId} AND key LIKE '3d:model:%'`;
+  const files = await tx.$queryRaw<
+    {
+      models: bigint | number;
+      total: bigint | number;
+      largest: bigint | number;
+    }[]
+  >`SELECT COUNT(*) AS models, COALESCE(SUM(OCTET_LENGTH(CAST(value AS CHAR))),0) AS total, COALESCE(MAX(OCTET_LENGTH(CAST(value AS CHAR))),0) AS largest FROM ApplicationSetting WHERE tenantId=${tenantId} AND \`key\` LIKE '3d:model:%'`;
+  const f = files[0] ?? { models: 0, total: 0, largest: 0 };
   return {
     scenes3d: lib
       ? new Set([...lib.drafts, ...lib.published].map((r) => r.slug)).size
       : 3,
-    models3d: Number(files.models),
-    modelMB: (files.largest * 0.75) / 1048576,
-    storage3d: Number(files.total) / 1048576,
-    projects3d: await tx.applicationSetting.count({
-      where: {
-        tenantId,
-        key: { startsWith: "3d:share:" },
-        value: { path: ["expires"], gt: Date.now() },
-      },
-    }),
+    models3d: Number(f.models),
+    modelMB: (Number(f.largest) * 0.75) / 1048576,
+    storage3d: Number(f.total) / 1048576,
+    projects3d: await activeProjects(s),
     pixels3d: 0,
     animations3d: await setting(s, "3d:videos:" + month(), 0),
     showrooms3d: await setting(s, "3d:showrooms", 0),

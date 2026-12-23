@@ -2,7 +2,7 @@
 
 This document records the Stage 2A baseline. See [the master panel guide](SUPER_ADMIN_ARCHITECTURE.md) for the subsequent migration and commercial controls.
 
-Stage 2A keeps one App Router server, PostgreSQL database, Prisma client, renderer and optional FastAPI process. The control plane manages identities and company records. Each workspace operation runs in a transaction bound to one resolved tenant. Company data never enters a module-level cache. Existing public links resolve to the default workspace. New company URLs use /v/[slug] and /app/[slug]/dashboard. The separate /super-admin area checks platform privileges independently of company membership.
+Stage 2A keeps one App Router server, MySQL database, Prisma client, renderer and optional FastAPI process. The control plane manages identities and company records. Each workspace operation runs in a transaction bound to one resolved tenant. Company data never enters a module-level cache. Existing public links resolve to the default workspace. New company URLs use /v/[slug] and /app/[slug]/dashboard. The separate /super-admin area checks platform privileges independently of company membership.
 
 The database serves as the storage boundary for uploaded assets. Public room illustrations and swatches supplied with the application are shared static demonstration assets. A customer photo submitted to analysis is transient until explicitly shared. The original projection, renderer, shader and public interactions are regression targets.
 
@@ -10,22 +10,21 @@ The staged commercial release requires the gates in PHASE_2_IMPLEMENTATION_PLAN.
 
 ## Local development
 
-Use Node 22, npm, PostgreSQL 17, and Chrome for the supplied Playwright tests. In PowerShell start in the project root. On a fresh Windows installation the existing helper starts a private PostgreSQL cluster and provisions a random .env. With an established external database, use your own environment configuration and skip the helper.
+Use Node 22, npm, MySQL and Chrome. Follow the [Windows setup](README.md#windows-setup) for .env and database configuration. Start in the project root.
 
 ```powershell
 npm.cmd ci
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\local.ps1
 npm.cmd run db:generate
 npx.cmd prisma migrate deploy
 npm.cmd run seed
 npm.cmd run dev -- -H 127.0.0.1 -p 3210
 ```
 
-Run the migrations using a database owner able to create or join the restricted forma_workspace role. Stop an older server before replacing its schema. If you use a hosted database, first confirm that the provider supports these operations. Bootstrap only in a trusted environment. On an upgrade, the existing seeded admin email and password must match the stored identity. A password reset is never implicit. The seed only creates a platform administrator if none exists. The original admin can access both the default workspace and platform after bootstrap. Later role changes are explicit.
+Run the baseline with migration credentials on an empty MySQL database. Bootstrap only in a trusted environment. On an upgrade, the existing seeded admin email and password must match the stored identity. A password reset is never implicit. The seed only creates a platform administrator if none exists. The original admin can access both the default workspace and platform after bootstrap. Later role changes are explicit.
 
 | Environment variable | Use |
 | --- | --- |
-| DATABASE_URL | PostgreSQL connection string |
+| DATABASE_URL | MySQL connection string |
 | AUTH_SECRET | Independent random secret shared by replicas |
 | AUTH_URL | Canonical external URL behind the trusted proxy |
 | ADMIN_EMAIL and ADMIN_PASSWORD | First seed and opt-in admin test credentials. Use at least 14 characters for the password |
@@ -44,10 +43,10 @@ Run the migrations using a database owner able to create or join the restricted 
 
 ## Verification on an isolated database
 
-Create a disposable PostgreSQL database with a name containing verify or test and an independent Auth.js secret. Use a separate server on port 3212 pointing to that database. Ensure the .env admin credentials match the test database. Avoid running these admin checks against customer data. The workspace suite creates two companies and new users. Destroy only the disposable test database after review.
+Create a disposable MySQL database with a name containing verify or test and an independent Auth.js secret. Use a separate server on port 3212 pointing to that database. Ensure the .env admin credentials match the test database. Avoid running these admin checks against customer data. The workspace suite creates two companies and new users. Destroy only the disposable test database after review.
 
 ```powershell
-$env:DATABASE_URL = 'postgresql://USER:PASSWORD@127.0.0.1:5432/forma_verify'
+$env:DATABASE_URL = 'mysql://USER:PASSWORD@127.0.0.1:3306/forma_verify'
 $env:AUTH_SECRET = node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 $env:AUTH_URL = 'http://127.0.0.1:3212'
 npm.cmd run db:generate
@@ -70,11 +69,11 @@ npm.cmd run e2e
 
 ## Release procedure
 
-Back up the database with pg_dump in custom format and store the archive encrypted outside the application. Restore to an isolated database with pg_restore --exit-on-error, migrate the copy and compare record counts, photo paths and SKU-linked texture references. Retain the pre-upgrade application artifact and role definitions. Exercise representative accounts before switching traffic.
+Back up the database with mysqldump --single-transaction and store the archive encrypted outside the application. Restore to an isolated database with the mysql client, migrate the copy and compare record counts, photo paths and SKU-linked texture references. Retain the pre-upgrade application artifact and role definitions. Exercise representative accounts before switching traffic.
 
 For a controlled deployment, drain old processes, run npm ci, generate the Prisma client, apply prisma migrate deploy with a migration credential, bootstrap the administrator once, build with npm run build and start the Node service with npm start. Replace the seed credentials in the runtime with a secret-managed database connection and Auth.js secret. Keep AI_URL on a private network. Terminate HTTPS and validate the Host header at the edge. Forward the correct protocol, overwrite forwarding headers, limit body sizes and rate-limit sensitive endpoints across replicas. Never serve .local, .env, build caches or database files. Disable shared proxy caching for sessions, private images, management pages and their APIs.
 
-Use separate migration and runtime credentials. The runtime role needs usage on public, membership in forma_workspace with SET ROLE permission, read/write on the control tables User, Tenant, PlatformEvent and SupportGrant, and no database ownership, superuser or BYPASSRLS privilege. Use an isolated database and dedicated application roles. Do not grant direct table access to company users. Scheduled share expiry runs hourly in the server, or via node --env-file=.env scripts/purge.mjs with tsx installed. For rollback, stop writes and restore the verified pre-upgrade backup to a new database with the matching previous application. Reconcile writes made after the snapshot before cutover.
+Use separate migration and runtime credentials. Grant the runtime user only the data access it needs on the application database. Keep DDL privileges separate. Use an isolated database and dedicated application roles. Do not grant direct table access to company users. Scheduled share expiry runs hourly in the server, or via node --env-file=.env scripts/purge.mjs with tsx installed. For rollback, stop writes and restore the verified pre-upgrade backup to a new database with the matching previous application. Reconcile writes made after the snapshot before cutover.
 
 Production gates still include external identity and email delivery policy, deployment-specific access controls, monitoring, load tests, retention approval and the remaining subscription features.
 

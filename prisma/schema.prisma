@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -21,7 +21,7 @@ model User {
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
   id             String             @id @default(cuid())
-  email          String             @unique
+  email          String             @unique @db.VarChar(254)
   hash           String
   role           Role               @default(EDITOR)
   active         Boolean            @default(true)
@@ -106,19 +106,19 @@ model Product {
   collectionId String
   collection   Collection       @relation(fields: [tenantId, collectionId], references: [tenantId, id])
   material     String
-  application  String[]
+  application  Json
   width        Int
   height       Int
   finish       String
   color        String
   thickness    Float
-  thumbnail    String
+  thumbnail    String           @db.LongText
   textures     ProductTexture[]
-  normal       String?
-  roughness    String?
+  normal       String?          @db.LongText
+  roughness    String?          @db.LongText
   price        Float?
-  description  String
-  url          String?
+  description  String           @db.Text
+  url          String?          @db.LongText
   published    Boolean          @default(false)
   favorites    Favorite[]
   enquiries    Enquiry[]
@@ -127,7 +127,6 @@ model Product {
   @@unique([tenantId, slug])
   @@index([tenantId])
   @@index([published, featured, displayOrder, sku])
-  @@index([application], type: Gin)
   @@index([finish, color])
   @@index([brandId])
   @@index([collectionId])
@@ -143,7 +142,7 @@ model ProductTexture {
   id        String   @id @default(cuid())
   sku       String
   product   Product  @relation(fields: [tenantId, sku], references: [tenantId, sku], onDelete: Cascade)
-  src       String
+  src       String   @db.LongText
   position  Int
 
   @@unique([tenantId, sku, position])
@@ -154,7 +153,7 @@ model RoomScene {
   tenant         Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   tenantId       String
   slug           String?
-  description    String             @default("")
+  description    String             @db.Text
   imageWidth     Int?
   imageHeight    Int?
   defaultProduct String?
@@ -168,8 +167,8 @@ model RoomScene {
   name           String
   categoryId     String
   category       RoomCategory       @relation(fields: [tenantId, categoryId], references: [tenantId, id])
-  image          String
-  thumbnail      String?
+  image          String             @db.LongText
+  thumbnail      String?            @db.LongText
   published      Boolean            @default(false)
   surfaces       RoomSurface[]
 
@@ -208,7 +207,7 @@ model SurfaceMask {
   surfaceId String
   surface   RoomSurface @relation(fields: [tenantId, surfaceId], references: [tenantId, id], onDelete: Cascade)
   kind      String
-  src       String
+  src       String      @db.LongText
 
   @@unique([tenantId, surfaceId, kind])
   @@index([tenantId])
@@ -265,9 +264,9 @@ model Enquiry {
   id        String   @id @default(cuid())
   sku       String?
   product   Product? @relation(fields: [tenantId, sku], references: [tenantId, sku], onDelete: NoAction)
-  email     String
+  email     String   @db.VarChar(254)
   name      String
-  message   String
+  message   String   @db.Text
 
   @@index([tenantId])
   @@index([sku])
@@ -313,7 +312,7 @@ model Attribute {
 }
 
 model AuditLog {
-  requestId String? @default(dbgenerated("gen_random_uuid()::text"))
+  requestId String? @default(uuid())
   tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   tenantId  String
   id        String   @id @default(cuid())
@@ -321,7 +320,7 @@ model AuditLog {
   actorId   String?
   actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
   action    String
-  target    String
+  target    String   @db.Text
 
   @@index([tenantId])
   @@index([createdAt])
@@ -346,17 +345,17 @@ model Media {
   tenantId     String
   name         String   @default("Uploaded image")
   kind         String   @default("Image")
-  digest       String?
-  original     Bytes?
+  digest       String?  @db.VarChar(191)
+  original     Bytes?   @db.LongBlob
   originalMime String?
-  thumb        Bytes?
+  thumb        Bytes?   @db.LongBlob
   width        Int?
   height       Int?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   id           String   @id
   mime         String
-  data         Bytes
+  data         Bytes    @db.LongBlob
 
   @@unique([tenantId, digest])
   @@index([tenantId])
@@ -403,7 +402,7 @@ model Tenant {
   updatedAt                DateTime               @updatedAt
   slug                     String                 @unique
   name                     String
-  profile                  Json                   @default("{}")
+  profile                  Json
   status                   CompanyStatus          @default(ACTIVE)
   deleteAfter              DateTime?
   grants                   SupportGrant[]
@@ -430,7 +429,7 @@ model CustomRole {
   tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   tenantId    String
   name        String
-  permissions String[]
+  permissions Json
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -441,7 +440,7 @@ model Invitation {
   tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   tenantId   String
   id         String    @id @default(cuid())
-  email      String
+  email      String    @db.VarChar(254)
   role       String
   digest     String    @unique
   expiresAt  DateTime
@@ -452,20 +451,20 @@ model Invitation {
 }
 
 model MasterSetting {
-  key String @id
-  value Json
+  key       String   @id
+  value     Json
   updatedAt DateTime @updatedAt
 }
 
 model PlatformEvent {
-  requestId String? @default(dbgenerated("gen_random_uuid()::text"))
+  requestId String? @default(uuid())
   id        String   @id @default(cuid())
   tenantId  String?
   company   Tenant?  @relation(fields: [tenantId], references: [id])
   actorId   String?
   actor     User?    @relation(fields: [actorId], references: [id])
   action    String
-  detail    String
+  detail    String   @db.Text
   createdAt DateTime @default(now())
 
   @@index([tenantId, createdAt])
@@ -478,7 +477,7 @@ model SupportGrant {
   company   Tenant    @relation(fields: [tenantId], references: [id])
   actorId   String
   actor     User      @relation(fields: [actorId], references: [id])
-  reason    String
+  reason    String    @db.Text
   createdAt DateTime  @default(now())
   expiresAt DateTime
   endedAt   DateTime?

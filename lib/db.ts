@@ -51,6 +51,7 @@ export async function writeRoom(r: Room, { tenantId, tx }: Scope) {
   const data = {
     ...rest,
     defaultProduct: r.defaultProduct || null,
+    description: r.description ?? "",
     thumbnail: r.thumbnail || null,
     categoryId,
   };
@@ -169,6 +170,9 @@ export async function readCatalog(
         ...p
       }) => ({
         ...p,
+        application: Array.isArray(p.application)
+          ? (p.application as string[])
+          : [],
         slug: p.slug ?? undefined,
         brand: brand.name,
         category: category.name,

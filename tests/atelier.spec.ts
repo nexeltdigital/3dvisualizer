@@ -198,7 +198,9 @@ test("3D scene entitlement, project caps and cross-tenant link boundary", async 
   expect(new URL(process.env.DATABASE_URL!).pathname).toMatch(/verify|test/);
   const { control, scoped } = await import("../lib/tenant");
   const slug = "guard-" + Date.now(),
-    c = await control.tenant.create({ data: { slug, name: "Boundary test" } });
+    c = await control.tenant.create({
+      data: { slug, name: "Boundary test", profile: {} },
+    });
   const model = "/api/atelier/" + slug + "/model/kitchen?room=kitchen";
   const { daylight, views } = await import("../lib/atelier/model");
   const body = {

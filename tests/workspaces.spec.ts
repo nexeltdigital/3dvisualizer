@@ -37,7 +37,7 @@ async function post(
   expect(res.status(), url + " " + (body.error || "")).toBe(expected);
   return body;
 }
-test("two isolated companies, roles, support, RLS, media, links and account status", async ({
+test("two isolated companies, roles, support, scoped queries, media, links and account status", async ({
   browser,
   baseURL,
 }, info) => {
@@ -272,14 +272,21 @@ test("two isolated companies, roles, support, RLS, media, links and account stat
     const ta = (await resolveCompany(a))!,
       tb = (await resolveCompany(b))!;
     await scoped(ta, async ({ tx }) => {
-      // Intentionally omit the Prisma tenant filter to exercise the database policy itself.
+      // Deliberately omit or contradict the filter to exercise the MySQL scope.
       expect(await tx.product.count()).toBe(1);
       expect(await tx.roomScene.count({ where: { tenantId: tb.id } })).toBe(0);
       expect(await tx.media.count({ where: { tenantId: tb.id } })).toBe(0);
       expect(
-        (await tx.$queryRaw<{ role: string }[]>`SELECT current_user AS role`)[0]
-          .role,
-      ).toBe("forma_workspace");
+        await tx.product.count({ where: { OR: [{ tenantId: tb.id }] } }),
+      ).toBe(0);
+      expect(
+        (
+          await tx.product.updateMany({
+            where: { tenantId: tb.id },
+            data: { published: false },
+          })
+        ).count,
+      ).toBe(0);
     });
     await expect(
       scoped(ta, ({ tx }) =>

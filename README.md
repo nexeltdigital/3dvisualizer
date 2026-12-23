@@ -18,7 +18,7 @@ The [Master panel guide](SUPER_ADMIN_ARCHITECTURE.md) covers platform roles, pla
 
 The [Stage 2A operator guide](SAAS_ARCHITECTURE.md) covers the workspace migration, grant setup, local testing, production deployment and rollback. The [security notes](MULTI_TENANCY_SECURITY.md) describe access boundaries. See [delivery gates](PHASE_2_IMPLEMENTATION_PLAN.md) for commercial features that remain pending.
 
-Forma is a self-hosted surface visualizer. Next.js serves the room editor, embed and staff dashboard. Three.js renders the materials in the browser. PostgreSQL stores the catalog and shared designs. A separate CPU-capable FastAPI service analyzes uploaded photos. There is no paid API requirement.
+Forma is a self-hosted surface visualizer. Next.js serves the room editor, embed and staff dashboard. Three.js renders the materials in the browser. MySQL stores the catalog and shared designs. A separate CPU-capable FastAPI service analyzes uploaded photos. There is no paid API requirement.
 
 ## Sign-in pages and dashboards
 
@@ -30,28 +30,37 @@ Forma is a self-hosted surface visualizer. Next.js serves the room editor, embed
 
 The three designs use the existing account session. Signing in on a different page does not change permissions. Company login lists active memberships with view permission and opens a single match directly. The gallery uses the same published catalog as the guest visualizer. Favorites are shared with the visualizer in the current browser profile for that company and are visible to other people using that browser profile. The visualizer remains accessible without an account at `/visualizer` or `/v/<slug>`.
 
+## Hostinger deployment
+
+Import `nexeltdigital/3dvisualizer` as a [Node.js web app](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/). Choose the Next.js preset, branch `main`, repository root, npm and Node.js 22.18+ on the 22.x line. Use the default Next.js output and enable Auto-deployment. Install build dependencies, including Prisma and TypeScript.
+
+1. Set `AUTH_URL` to the public HTTPS origin and `AUTH_SECRET` to a new random server-side secret. Set `AUTH_TRUST_HOST=true` only behind the trusted Hostinger proxy.
+2. Attach a dedicated [Hostinger MySQL database](https://www.hostinger.com/support/connecting-a-hostinger-mysql-database-to-a-node-js-application/) and check the injected `DATABASE_URL`. For manual setup, use the format in .env.example and URL-encode the credentials. Never upload the local .env or .local folder.
+3. For a **new empty database** set `ADMIN_EMAIL` and a strong, unique `ADMIN_PASSWORD` of at least 14 characters. If the build environment has database access, use `npm run build:setup` once. This builds the site, applies Prisma migrations and seeds the default workspace. If only the runtime can reach MySQL, run `npm run db:generate`, `npm run db:deploy` and `npm run seed` once from a trusted environment with database access. Skip bootstrap for an existing populated installation.
+4. Use `npm run build` for subsequent deployments. It regenerates the native Prisma client and builds Next.js without modifying database records. Remove the bootstrap credentials after setup. For future schema changes, back up the database and run `npm run db:deploy` with a migration account before deploying dependent code.
+5. Verify `/visualizer`, `/v/forma/3d` and the three login pages. To enable automatic photo analysis, deploy the Python worker separately and set `AI_URL` to its server-accessible origin. Manual surface editing remains available without the worker.
+
+GitHub deploys source and bundled samples. Local users, saved designs and uploads stay in the local database unless separately migrated.
+
 ## Windows setup
 
-Use 64-bit Node.js 22.18 or newer in the 22.x line, Python 3.12, PostgreSQL 17 with command-line tools, and a browser with WebGL 2. Chrome is required for the supplied browser tests. Keep the workspace and build cache on a disk with several GB free. Use PowerShell in the project root. The following uses npm.cmd so the PowerShell npm shim is unnecessary.
+Use 64-bit Node.js 22.18 or newer in the 22.x line, Python 3.12, MySQL 8+ (or MariaDB 10.6+), and a browser with WebGL 2. Chrome is required for the supplied browser tests. Keep the workspace and build cache on a disk with several GB free. Use PowerShell in the project root. The following uses npm.cmd so the PowerShell npm shim is unnecessary.
 
 ### First run
 
+Create an empty MySQL database with utf8mb4 and a dedicated account. Copy .env.example to .env and set DATABASE_URL, AUTH_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD. Set AUTH_URL to the actual site origin or omit it for local development. Choose a random admin password of at least 14 characters and a separate random session secret. Stop Next before regenerating Prisma Client on Windows.
+
+The MySQL baseline creates tables in an empty database. It does not copy PostgreSQL records. Keep the original database and backup intact during a conversion. Verify the imported data, including users, tenant memberships, files and share links, before switching connections. PostgreSQL migration history is preserved under prisma/postgresql-archive. Never reset an existing database to resolve migration history differences.
+
 ```powershell
 npm.cmd ci
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\local.ps1
 npm.cmd run db:generate
 npx.cmd prisma migrate deploy
 npm.cmd run seed
 npm.cmd run dev -- -H 127.0.0.1 -p 3210
 ```
 
-The helper finds PostgreSQL under Program Files and initializes an isolated local cluster in .local/db on port 55439. It writes a new .env containing random secrets and starts only this cluster. It refuses to overwrite a pre-existing .env. On subsequent boots run the helper to restart this cluster, then start Next.js. If a local server is already running, open it directly. Stop the database after the app with the following command when using version 17.
-
-```powershell
-& 'C:\Program Files\PostgreSQL\17\bin\pg_ctl.exe' -D .local/db stop
-```
-
-Alternatively, skip local.ps1, copy .env.example to .env and use a dedicated existing PostgreSQL database. Set DATABASE_URL, AUTH_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD before migrating and seeding. Use a long random password of at least 14 characters and an independent random session secret. The seed provisions the first Platform Super Admin after matching existing credentials. It also inserts missing sample records. Stop Next before regenerating Prisma Client on Windows to avoid a locked engine DLL.
+For an existing project-local instance under .local/mysql, run `powershell.exe -NoProfile -File .\scripts\local.ps1` after reboot before starting Next.js. The helper uses .local/mysql-home.txt or MYSQL_HOME and listens on loopback port 33319. Skip it when using an external MySQL server.
 
 - [Studio](http://127.0.0.1:3210/visualizer) opens Siena Loft. Choose a wall or floor, then a material. The layer menu toggles markers and opens the surface editor. Drag to pan a cropped or magnified image.
 - [Dashboard](http://127.0.0.1:3210/admin) accepts the seeded ADMIN_EMAIL and ADMIN_PASSWORD. The local values are in .env. No default password is included in source. Auth.js uses a signed session. Passwords are salted and hashed with scrypt.
@@ -79,7 +88,7 @@ Inference uses ADE20K classes, OpenCV GrabCut refinement, connected components a
 
 | Name | Use |
 | --- | --- |
-| DATABASE_URL | Server-only Prisma PostgreSQL connection string |
+| DATABASE_URL | Server-only Prisma MySQL connection string |
 | AUTH_SECRET | Auth.js session secret, at least 32 random bytes |
 | AUTH_URL | Public canonical URL behind a reverse proxy |
 | ADMIN_EMAIL, ADMIN_PASSWORD | Seed inputs. Remove from the deployed runtime after provisioning and keep in a password manager |
@@ -151,8 +160,8 @@ $env:TEST_ADMIN='1'
 npm.cmd run e2e
 ```
 
-Deploy as a long-running Node server with a separate private FastAPI worker and persistent PostgreSQL. On the target OS run npm ci, generate Prisma Client, deploy the checked-in migrations, provision the initial administrator, run the build, then start the app. Use a dedicated low-privilege database role for normal runtime. Deploy the Python service with pinned, verified model weights. No static export is supported. Put TLS and request limits in front of Next. Forward the correct host and protocol, reject unknown host headers and strip untrusted forwarding headers. Configure a request timeout longer than the analysis timeout of 90 seconds.
+Deploy as a long-running Node server with a separate private FastAPI worker and persistent MySQL. On the target OS run npm ci, generate Prisma Client, deploy the checked-in migrations, provision the initial administrator, run the build, then start the app. Use a dedicated low-privilege database role for normal runtime. Deploy the Python service with pinned, verified model weights. No static export is supported. Put TLS and request limits in front of Next. Forward the correct host and protocol, reject unknown host headers and strip untrusted forwarding headers. Configure a request timeout longer than the analysis timeout of 90 seconds.
 
-Admin settings control branding, upload size from 1 to 24 MB and share lifetime from 1 to 365 days. Uploaded customer photos are processed transiently until sharing. Share data and masks are stored in PostgreSQL, accessible to the bearer and authorized admins. Expiry is checked at read time. Node removes expired rows on startup and hourly for each workspace. In ephemeral deployments schedule `node --env-file=.env scripts/purge.mjs` hourly with database credentials supplied securely. Define backup retention separately. Never expose .env, .local or the source tree as a static web root.
+Admin settings control branding, upload size from 1 to 24 MB and share lifetime from 1 to 365 days. Uploaded customer photos are processed transiently until sharing. Share data and masks are stored in MySQL, accessible to the bearer and authorized admins. Expiry is checked at read time. Node removes expired rows on startup and hourly for each workspace. In ephemeral deployments schedule `node --env-file=.env scripts/purge.mjs` hourly with database credentials supplied securely. Define backup retention separately. Never expose .env, .local or the source tree as a static web root.
 
 Before public launch, use an origin and host allowlist, encrypted storage and backups, an external rate limiter for multiple replicas, and an administrator access policy. The built-in limiter is process-local. Run performance, accessibility and device checks on your hardware. The server currently delivers published catalog metadata together and progressively loads texture images. For very large inventories, paginate the database response and move media to durable object storage. The WordPress integration, external HTTPS deployment and GPU provider require target-environment verification.

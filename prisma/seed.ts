@@ -1,4 +1,13 @@
-import "dotenv/config";
+import { readFileSync, existsSync } from "node:fs";
+try {
+  if (existsSync(".env")) {
+    for (const line of readFileSync(".env", "utf8").split(/\r?\n/)) {
+      const m = line.match(/^([^#=\s]+)\s*=\s*(.*)$/);
+      if (m && process.env[m[1]] === undefined)
+        process.env[m[1]] = m[2].trim().replace(/^['"]|['"]$/g, "");
+    }
+  }
+} catch {}
 import { control, scoped } from "../lib/tenant";
 import { writeProduct, writeRoom, readCatalog, samples } from "../lib/db";
 import { products } from "../lib/sample";
@@ -20,8 +29,10 @@ async function main() {
     pass = process.env.ADMIN_PASSWORD;
   if (!email || !pass || pass.length < 14)
     throw Error("Set ADMIN_EMAIL and a strong ADMIN_PASSWORD");
-  const company = await control.tenant.findUniqueOrThrow({
+  const company = await control.tenant.upsert({
     where: { slug: DEFAULT },
+    update: {},
+    create: { slug: DEFAULT, name: "Forma", profile: {} },
   });
   if (!(await control.user.count({ where: { platformRole: "SUPER_ADMIN" } }))) {
     const user = await control.user.findUnique({ where: { email } });
@@ -53,7 +64,10 @@ async function main() {
     const old = await readCatalog(scope, true);
     for (const p of [...products, ...decors])
       if (!old.products.some((x) => x.sku === p.sku))
-        await writeProduct({ ...p, slug: p.slug ?? p.sku.toLowerCase() }, scope);
+        await writeProduct(
+          { ...p, slug: p.slug ?? p.sku.toLowerCase() },
+          scope,
+        );
     for (const r of samples) {
       const current = old.rooms.find((a) => a.id === r.id);
       const prev = legacy.find((a) => a.id === r.id);
@@ -91,7 +105,10 @@ async function main() {
           { kind: "Materials", name: p.material },
           { kind: "Colors", name: p.color },
           { kind: "Finishes", name: p.finish },
-          ...p.application.map((name) => ({ kind: "Applications", name })),
+          ...(Array.isArray(p.application)
+            ? (p.application as string[])
+            : []
+          ).map((name) => ({ kind: "Applications", name })),
         ]),
         ...surfaceNames.map((name) => ({ kind: "Applications", name })),
       ].map((row) => ({ ...row, tenantId })),

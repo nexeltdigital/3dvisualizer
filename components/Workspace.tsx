@@ -138,7 +138,17 @@ export async function Workspace({
         enquiries,
         shares,
       },
-      team: { members, custom, invitations, events },
+      team: {
+        members,
+        custom: custom.map((r) => ({
+          ...r,
+          permissions: Array.isArray(r.permissions)
+            ? (r.permissions as string[])
+            : [],
+        })),
+        invitations,
+        events,
+      },
     };
   });
   return (

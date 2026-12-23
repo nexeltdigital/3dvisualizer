@@ -257,9 +257,10 @@ export async function team(req: Request, slug: string, master = false) {
       const old = await tx.customRole.findUnique({ where });
       ensure(
         !old ||
-          old.permissions.every((p) =>
-            a.permissions.includes(p as (typeof permissions)[number]),
-          ),
+          (Array.isArray(old.permissions) &&
+            old.permissions.every((p) =>
+              a.permissions.includes(p as (typeof permissions)[number]),
+            )),
         "Cannot edit a higher role",
         403,
       );
@@ -284,7 +285,7 @@ export async function team(req: Request, slug: string, master = false) {
       return { ok: true };
     }
     const role = roleName.parse(b.role);
-    const perms =
+    const rawPerms =
       builtin(role) ??
       (
         await tx.customRole.findUnique({
@@ -292,8 +293,8 @@ export async function team(req: Request, slug: string, master = false) {
         })
       )?.permissions;
     ensure(
-      perms &&
-        perms.every((p) =>
+      Array.isArray(rawPerms) &&
+        rawPerms.every((p) =>
           a.permissions.includes(p as (typeof permissions)[number]),
         ),
       "Invalid or higher role",
@@ -459,7 +460,8 @@ export async function platform(req: Request) {
     const address = email.parse(b.email);
     ensure(address !== u.email, "Cannot change your own access");
     await control.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(92880332)`;
+      // MySQL: lock super-admin rows to serialize role changes (replaces PG advisory lock).
+      await tx.$queryRaw`SELECT id FROM \`User\` WHERE platformRole = 'SUPER_ADMIN' FOR UPDATE`;
       ensure(
         (await tx.user.count({
           where: {

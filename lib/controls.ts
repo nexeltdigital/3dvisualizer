@@ -136,7 +136,10 @@ export async function changes(req: Request, slug: string) {
   if (action === "plan" || action === "archivePlan" || action === "global") {
     ensure(slug === "platform", "Use platform scope");
     return control.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(92880331)`;
+      // Acquire the same row lock even on the first edit of an empty installation.
+      await tx.$executeRaw`INSERT INTO MasterSetting (\`key\`, value, updatedAt)
+        VALUES ('global', ${JSON.stringify(baseGlobal)}, UTC_TIMESTAMP(3))
+        ON DUPLICATE KEY UPDATE \`key\` = 'global'`;
       let key = "global",
         value: Global | Plan;
       if (action === "global") value = globalSchema.parse(b.value);

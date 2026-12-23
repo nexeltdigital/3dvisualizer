@@ -1,6 +1,15 @@
-import { Prisma, PrismaClient, type Tenant } from "@prisma/client";
+﻿import { Prisma, PrismaClient, type Tenant } from "@prisma/client";
 const g = globalThis as unknown as { prisma?: PrismaClient };
-export const control = g.prisma ?? (g.prisma = new PrismaClient());
+export const control =
+  g.prisma ??
+  (g.prisma = new PrismaClient({
+    // Read the latest committed counters after waiting for a workspace row lock.
+    transactionOptions: {
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      maxWait: 15000,
+      timeout: 30000,
+    },
+  }));
 export type Tx = Prisma.TransactionClient;
 export type Scope = { tx: Tx; tenantId: string; slug: string };
 export class Fault extends Error {
@@ -28,7 +37,11 @@ export function failure(e: unknown) {
   }
   console.error(
     "Workspace request rejected",
-    e instanceof Error ? e.name : "Unknown error",
+    e instanceof Prisma.PrismaClientKnownRequestError
+      ? e.code
+      : e instanceof Error
+        ? e.name
+        : "Unknown error",
   );
   return Response.json(
     { error: "Check the submitted fields and try again." },
@@ -58,11 +71,82 @@ export async function resolveCompany(slug: string) {
   });
 }
 export type Company = Pick<Tenant, "id" | "slug" | "name">;
+// MySQL has no row policies. Derive the scoped delegates from the schema so a
+// newly added tenant table is covered too. Raw SQL must scope its own predicates.
+const scopedModels = new Map(
+  Prisma.dmmf.datamodel.models
+    .filter((m) => m.fields.some((f) => f.name === "tenantId"))
+    .map((m) => [
+      m.name[0].toLowerCase() + m.name.slice(1),
+      m.fields.filter((f) => f.kind === "object").map((f) => f.name),
+    ]),
+);
+
+function tenantClient(tx: Tx, tenantId: string): Tx {
+  return new Proxy(tx, {
+    get(client, model) {
+      const delegate = Reflect.get(client, model);
+      const relations = typeof model === "string" && scopedModels.get(model);
+      if (!relations) return delegate;
+      return new Proxy(delegate, {
+        get(target, operation) {
+          const call = Reflect.get(target, operation);
+          if (typeof call !== "function" || typeof operation !== "string")
+            return call;
+          return (input: Record<string, unknown> = {}) => {
+            const args = { ...input };
+            const creating = operation.startsWith("create");
+            if (
+              model === "auditLog" &&
+              /^(update|delete|upsert)/.test(operation)
+            )
+              throw new Fault("Audit entries are read-only", 403);
+            for (const key of ["data", "create", "update"]) {
+              const data = args[key];
+              if (!data) continue;
+              for (const row of Array.isArray(data) ? data : [data]) {
+                ensure(
+                  (creating || key === "create"
+                    ? row.tenantId === tenantId
+                    : !("tenantId" in row)) &&
+                    !relations.some((field) => field in row),
+                  "Invalid workspace write",
+                  403,
+                );
+              }
+            }
+            if (!creating) {
+              const where = (args.where ?? {}) as Record<string, unknown>;
+              // Keep unique selectors at the top level and intersect existing filters.
+              args.where =
+                where.tenantId === undefined || where.tenantId === tenantId
+                  ? { ...where, tenantId }
+                  : {
+                      ...where,
+                      AND: [
+                        ...(Array.isArray(where.AND)
+                          ? where.AND
+                          : where.AND
+                            ? [where.AND]
+                            : []),
+                        { tenantId },
+                      ],
+                    };
+            }
+            return call.call(target, args);
+          };
+        },
+      });
+    },
+  });
+}
 // Only call after resolving a company through the control plane. Never use a request body as a scope.
 export async function bind(tx: Tx, company: Company): Promise<Scope> {
-  await tx.$executeRaw`SET LOCAL ROLE forma_workspace`;
-  await tx.$queryRaw`SELECT set_config('forma.tenant_id',${company.id},true)`;
-  return { tx, tenantId: company.id, slug: company.slug };
+  return {
+    tx: tenantClient(tx, company.id),
+    tenantId: company.id,
+    slug: company.slug,
+  };
 }
 export function scoped<T>(
   company: Company,
@@ -72,10 +156,11 @@ export function scoped<T>(
   return control.$transaction(
     async (tx) => {
       if (!maintenance) {
-        const found = await tx.$queryRaw<
-          { id: string }[]
-        >`SELECT id FROM "Tenant" WHERE id=${company.id} AND slug=${company.slug} AND status='ACTIVE' FOR SHARE`;
-        ensure(found.length, "Workspace unavailable", 404);
+        const found = await tx.tenant.findFirst({
+          where: { id: company.id, slug: company.slug, status: "ACTIVE" },
+          select: { id: true },
+        });
+        ensure(found, "Workspace unavailable", 404);
       }
       return run(await bind(tx, company));
     },

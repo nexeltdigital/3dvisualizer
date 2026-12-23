@@ -3,7 +3,7 @@ import { bodyOf } from "@/lib/administration";
 import { scoped, resolveCompany, ensure, failure } from "@/lib/tenant";
 import { secret, digest } from "@/lib/access";
 import { month } from "@/lib/offers";
-import { lock, policy, put, setting } from "@/lib/policy";
+import { activeProjects, lock, policy, put, setting } from "@/lib/policy";
 import { settings } from "@/lib/db";
 import { enquirySchema } from "@/lib/validation";
 import { limited } from "@/lib/rate";
@@ -141,12 +141,8 @@ export async function POST(
       const token = secret(),
         remove = secret(),
         expires = Date.now() + (await settings(s)).retention * 86400000;
-      const where = { tenantId, key: { startsWith: "3d:share:" } };
-      await tx.applicationSetting.deleteMany({
-        where: { ...where, value: { path: ["expires"], lte: Date.now() } },
-      });
       ensure(
-        (await tx.applicationSetting.count({ where })) <
+        (await activeProjects(s, true)) <
           Math.min(500, p.limits.projects3d ?? 500),
         "Active design limit reached",
         409,

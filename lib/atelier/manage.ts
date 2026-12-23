@@ -104,7 +104,7 @@ export async function saveScene(req: Request, slug: string) {
       ensure(count < (p.limits.models3d ?? 30), "Model quota reached", 409);
       const [row] = await tx.$queryRaw<
         { n: bigint }[]
-      >`SELECT COALESCE(sum(octet_length(value::text)),0) AS n FROM "ApplicationSetting" WHERE "tenantId"=${tenantId} AND key LIKE '3d:model:%'`;
+      >`SELECT COALESCE(SUM(OCTET_LENGTH(CAST(value AS CHAR))),0) AS n FROM ApplicationSetting WHERE tenantId=${tenantId} AND \`key\` LIKE '3d:model:%'`;
       ensure(
         Number(row.n) + bytes.toString("base64").length <=
           (p.limits.storage3d ?? 100) * 1048576,
